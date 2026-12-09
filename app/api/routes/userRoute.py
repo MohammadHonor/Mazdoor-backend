@@ -1,23 +1,21 @@
 from fastapi import APIRouter,Depends,HTTPException,status,Query, Header,Cookie, Response,Request
 from fastapi.responses import JSONResponse
-from app.utils.user_data import users
 from typing import List,Annotated
 from app.core import USER_BASE
-from typing import Optional
-from app.repositories.userRepo import UserRepository
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.database import get_session
 from app.schemas.userSchema import UserSchema
 from app.services.userService import add_user
-from fastapi import BackgroundTasks
-from app.task.email_tasks import send_welcome_email
 from app.dependency.auth import authenticate_user
-from app.services.userService import get_user_info
 from datetime import timedelta
 from app.core.security import create_access_token
 from app.core.config import settings
-from app.schemas.auth import Token
-from app.schemas.userSchema import LoginRequest
+from app.schemas.userSchema import LoginRequest, UserResponse
+from app.services.userService import get_list
+from app.schemas.userSchema import UserFilterParams
+from app.repositories.userRepo import UserRepository
+from app.services.userService import UserService
+from app.services.userService import get_user_service
 
 router = APIRouter(prefix=USER_BASE,tags=["User"])
 
@@ -73,9 +71,7 @@ async def remove_user(id:int)->dict:
 
 @router.post("/login")
 async def login_user(login:LoginRequest, session:Annotated[AsyncSession,Depends(get_session)] ,response:Response = None):
-    # print("login route called")
     user = await authenticate_user(session=session, email=login.email, password=login.password)
-    # print("user",user)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -97,9 +93,10 @@ async def login_user(login:LoginRequest, session:Annotated[AsyncSession,Depends(
     )
     return {"name": user.username, "email": user.email, "access_token": access_token, "token_type": "bearer"}
 
-# @router.get("/mazdoors/list")
+@router.get("/list", response_model= List[UserResponse])
+async def list(
+    user_service: Annotated[UserService, Depends(get_user_service)],
+    filters:Annotated[UserFilterParams,Depends()]):
+    return await user_service.get_user_list(filters)
 
     
-
-
-
