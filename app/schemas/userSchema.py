@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import EmailStr,BaseModel,field_validator,model_validator, computed_field
+from pydantic import EmailStr,BaseModel,field_validator,model_validator, computed_field, Field
 from typing import Optional
 from app.models.userModel import Profession , UserRole
 from typing import List
@@ -59,5 +59,23 @@ class LoginRequest(BaseModel):
     email: str
     password: str
 
-# class Username(BaseModel)
+class UserResponse(BaseModel):
+    id: int
+    username: str
+    gender : str
+    phone_number: str
+    role: str
+    profession:str
+    sub_profession: List[str]
+    rating: float
+    salary :float
+    is_active: bool
+    is_verified: bool
 
+
+class UserFilterParams(BaseModel):
+    # Field allows you to add rules like min_length, max_length, descriptions
+    role: Optional[str] = Field(default=None, description="Filter by user role")
+    name: Optional[str] = Field(default=None, min_length=1, description="Filter by name")
+    skill: Optional[str] = Field(default=None, description="Filter by skill/profession")
+    is_active: Optional[bool] = Field(default=None, description="Filter by active status")

@@ -2,6 +2,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.schemas.userSchema import UserSchema
 from app.models.userModel import User
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from app.exceptions.repository_exception import RepositoryError
+from app.exceptions.repository_exception import RecordNotFoundError
 class UserRepository:
     def __init__(self,session:AsyncSession):
         self.session = session
@@ -31,9 +34,33 @@ class UserRepository:
         print("display function")
 
     async def get_by_email(self,email:str):
-        # print("username",username)
         result= await self.session.execute(select(User).where(User.email == email))
         user = result.scalars().first()
         if user :
             return user
+        
+    async def get_list(self,filters):
+        try: 
+            statement = select(User)
+            if filters.role is not None :
+                statement = statement.where(User.role == filters.role)
+            
+            if filters.name is not None :
+                statement = statement.where(User.username.ilike(f"%{filters.name.strip()}%"))
+            
+            
+            if filters.skill is not None :
+                statement = statement.where(User.profession == filters.skill)
+                
+            if filters.is_active is not None : 
+                statement = statement.where(User.is_active == filters.is_active)
+            
+            result = await self.session.execute(statement)
+            user = result.scalars().all()   
+        except SQLAlchemyError as exc : 
+            raise RepositoryError("Database querry failed while fetching user list") from exc
+        if user is None : 
+            raise RecordNotFoundError("user list not found")
+        return user
+             
 

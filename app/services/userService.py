@@ -3,18 +3,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.schemas.userSchema import UserSchema
 from app.repositories.userRepo import UserRepository
 from app.exceptions.custome_exception import UserException
-from fastapi import HTTPException ,status
+from fastapi import HTTPException ,status,Depends
 from app.utils.jwt_helpers import hashed_password
+from typing import Annotated
+import logging
 
-
+logger = logging.getLogger(__name__)
 
 async def add_user(data:UserSchema,session: AsyncSession)->dict:
-    # print(" add user service called")
     
     repo = UserRepository(session)
     
     try:
-        # check already existing user
         user = await repo.get_by_email(email=data.email)
         if user : 
             raise UserException(400,message="User already exists")
@@ -31,3 +31,24 @@ async def get_user_info(email:str, session:AsyncSession):
         return result
     except Exception as e :
         raise HTTPException(status_code=401,detail=str(e))
+async def get_list(name:str,session:AsyncSession): 
+    try: 
+        repo = UserRepository(session)
+        return await repo.get_list(name)
+    except Exception as e :
+        raise HTTPException(status_code=402,detail=str(e))
+    
+class UserService:
+    def __init__(self,user_repo : UserRepository)->None:
+        self.user_repo = user_repo
+    
+    async def get_user_list(self,filters):
+        try:
+            return await self.user_repo.get_list(filters)
+        except Exception as exc :
+            raise HTTPException(status_code=500 , detail=str(exc))
+        
+def get_user_service(
+    session:Annotated[AsyncSession,Depends(get_session)])-> UserService:
+    repo = UserRepository(session=session)
+    return UserService(repo)
