@@ -42,6 +42,7 @@ class UserRepository:
     async def get_list(self,filters):
         try: 
             statement = select(User)
+            
             if filters.role is not None :
                 statement = statement.where(User.role == filters.role)
             
@@ -49,12 +50,14 @@ class UserRepository:
                 statement = statement.where(User.username.ilike(f"%{filters.name.strip()}%"))
             
             
-            if filters.skill is not None :
-                statement = statement.where(User.profession == filters.skill)
+            if filters.skills is not None and filters.skills.strip().lower() != 'all skill': 
+
+                statement = statement.where(User.profession == filters.skills)
                 
-            if filters.is_active is not None : 
+            if filters.is_active is not None and filters.is_active not in ['true','false'] : 
+                print("is_active filter applied")
                 statement = statement.where(User.is_active == filters.is_active)
-            
+
             result = await self.session.execute(statement)
             user = result.scalars().all()   
         except SQLAlchemyError as exc : 
