@@ -11,20 +11,25 @@ from app.core.security import oauth2_scheme
 from app.utils.jwt_helpers import verify_password,hashed_password
 from app.services.userService import get_user_info
 from app.db.database import get_session
+from app.services.userService import UserService
+from app.services.userService import get_user_service
 
 
 
-async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
-
+def get_current_user(token: Annotated[str, Depends(oauth2_scheme)],
+     user_service: Annotated[UserService,Depends(get_user_service)]):
+    print("token",token)
     try:
         payload =get_payload(token)
+        print("payload",payload)
         username = payload.get("sub")
         if username is None:
             raise credentials_exception
         token_data = TokenData(username=username)
+        print("token_data",token_data)
     except InvalidTokenError:
         raise credentials_exception
-    user = get_user(fake_users_db, username=token_data.username)
+    user = user_service.get_user_by_username(username=token_data.username)
     if user is None:
         raise credentials_exception
     return user
@@ -37,10 +42,3 @@ async def get_current_active_user(
     return current_user
 
 
-async def authenticate_user(session,email: str, password: str):
-    user = await get_user_info(email, session=session)
-    if not user:
-        return False
-    if not verify_password(password, user.password):
-        return False
-    return user

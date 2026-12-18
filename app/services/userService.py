@@ -47,6 +47,11 @@ class UserService:
             return await self.user_repo.get_list(filters)
         except Exception as exc :
             raise HTTPException(status_code=500 , detail=str(exc))
+    async def get_user_by_username(self,username:str):
+        try:
+            return await self.user_repo.get_by_username(username)
+        except Exception as exc :
+            raise HTTPException(status_code=500 , detail=str(exc))
         
 def get_user_service(
     session:Annotated[AsyncSession,Depends(get_session)])-> UserService:

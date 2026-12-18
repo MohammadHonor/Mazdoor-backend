@@ -6,16 +6,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.database import get_session
 from app.schemas.userSchema import UserSchema
 from app.services.userService import add_user
-from app.dependency.auth import authenticate_user
-from datetime import timedelta
-from app.core.security import create_access_token
-from app.core.config import settings
-from app.schemas.userSchema import LoginRequest, UserResponse
-from app.services.userService import get_list
+from app.schemas.userSchema import UserResponse
 from app.schemas.userSchema import UserFilterParams
-from app.repositories.userRepo import UserRepository
 from app.services.userService import UserService
 from app.services.userService import get_user_service
+from app.dependency.auth import get_current_user
 
 router = APIRouter(prefix=USER_BASE,tags=["User"])
 
@@ -69,34 +64,14 @@ async def update_user()->dict:
 async def remove_user(id:int)->dict:
     return {id:"this id is deleted now"}
 
-@router.post("/login")
-async def login_user(login:LoginRequest, session:Annotated[AsyncSession,Depends(get_session)] ,response:Response = None):
-    user = await authenticate_user(session=session, email=login.email, password=login.password)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    
-    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    access_token = create_access_token(
-        data={"sub": user.username}, expires_delta=access_token_expires
-    )    
-    response.set_cookie(
-        key="access_token",
-        value=access_token,
-        httponly=True,   
-        secure=True,     
-        samesite="strict",
-        max_age=int(access_token_expires.total_seconds()) 
-    )
-    return {"name": user.username, "email": user.email, "access_token": access_token, "token_type": "bearer"}
+
 
 @router.get("/list", response_model= List[UserResponse])
 async def list(
+    current_user: Annotated[UserSchema, Depends(get_current_user)],
     user_service: Annotated[UserService, Depends(get_user_service)],
     filters:Annotated[UserFilterParams,Depends()]):
+    # print("current user:",current_user.profession)
     return await user_service.get_user_list(filters)
 
     
