@@ -65,5 +65,14 @@ class UserRepository:
         if user is None : 
             raise RecordNotFoundError("user list not found")
         return user
+    async def get_by_username(self,username:str):
+        try:
+            result = await self.session.execute(select(User).where(User.username == username))
+            user = result.scalars().first()
+        except SQLAlchemyError as exc :
+            raise RepositoryError("Database querry failed while fetching user by username") from exc
+        if user is None :
+            raise RecordNotFoundError(f"user with username {username} not found")
+        return user
              
 

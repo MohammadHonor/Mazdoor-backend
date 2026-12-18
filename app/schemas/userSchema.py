@@ -79,3 +79,6 @@ class UserFilterParams(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, description="Filter by name")
     skills: Optional[str] = Field(default=None, description="Filter by skill/profession")
     is_active: Optional[bool] = Field(default=None, description="Filter by active status")
+    
+class UserInDB(UserSchema):
+    hashed_password: str
