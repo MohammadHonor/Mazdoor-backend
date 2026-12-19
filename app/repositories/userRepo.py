@@ -39,12 +39,20 @@ class UserRepository:
         if user :
             return user
         
-    async def get_list(self,filters):
+    async def get_list(self,filters,user_role:str=None):
         try: 
-            statement = select(User)
+            size = filters.size
+            page = filters.page
+            offset_value = (page - 1 ) * size
+            statement = select(User).order_by(User.id).limit(size).offset(offset_value)
             
-            if filters.role is not None :
-                statement = statement.where(User.role == filters.role)
+            if  user_role is not None :
+                if user_role == "ADMIN":
+                    statement = statement.where(User.role != "ADMIN") 
+                elif user_role == "EMPLOYER":
+                    statement = statement.where(User.role == "EMPLOYEE")  
+                else:
+                    statement = statement.where(User.role == "EMPLOYER")  
             
             if filters.name is not None :
                 statement = statement.where(User.username.ilike(f"%{filters.name.strip()}%"))

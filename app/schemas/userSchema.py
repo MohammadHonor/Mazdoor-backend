@@ -79,6 +79,8 @@ class UserFilterParams(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, description="Filter by name")
     skills: Optional[str] = Field(default=None, description="Filter by skill/profession")
     is_active: Optional[bool] = Field(default=None, description="Filter by active status")
+    page:int = Field(default=1, description="Page number for pagination")
+    size:int = Field(default=10, le=50, description="Number of items per page for pagination")
     
 class UserInDB(UserSchema):
     hashed_password: str

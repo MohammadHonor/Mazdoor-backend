@@ -42,9 +42,9 @@ class UserService:
     def __init__(self,user_repo : UserRepository)->None:
         self.user_repo = user_repo
     
-    async def get_user_list(self,filters):
+    async def get_user_list(self,filters,user_role:str=None):
         try:
-            return await self.user_repo.get_list(filters)
+            return await self.user_repo.get_list(filters,user_role=user_role)
         except Exception as exc :
             raise HTTPException(status_code=500 , detail=str(exc))
     async def get_user_by_username(self,username:str):
