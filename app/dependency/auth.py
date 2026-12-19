@@ -16,7 +16,7 @@ from app.services.userService import get_user_service
 
 
 
-def get_current_user(token: Annotated[str, Depends(oauth2_scheme)],
+async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)],
      user_service: Annotated[UserService,Depends(get_user_service)]):
     print("token",token)
     try:
@@ -29,7 +29,7 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)],
         print("token_data",token_data)
     except InvalidTokenError:
         raise credentials_exception
-    user = user_service.get_user_by_username(username=token_data.username)
+    user = await user_service.get_user_by_username(username=token_data.username)
     if user is None:
         raise credentials_exception
     return user

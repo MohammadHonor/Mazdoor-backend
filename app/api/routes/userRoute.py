@@ -71,7 +71,7 @@ async def list(
     current_user: Annotated[UserSchema, Depends(get_current_user)],
     user_service: Annotated[UserService, Depends(get_user_service)],
     filters:Annotated[UserFilterParams,Depends()]):
-    # print("current user:",current_user.profession)
-    return await user_service.get_user_list(filters)
+    user_role = current_user.role.value
+    return await user_service.get_user_list(filters,user_role=user_role)
 
     
